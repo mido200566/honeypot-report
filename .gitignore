@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+.pytest_cache/
+EXPLAIN.md
+# logs and reports can hold personal data
+out/
+*.log
+*.json
+!fixtures/*.json

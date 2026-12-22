@@ -1,0 +1,34 @@
+# Local lab only. Nothing is published and the network has no route out.
+# Do not use this file to expose a honeypot.
+name: honeypot-report
+
+x-hardening: &hardening
+  networks: [honeynet]
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  mem_limit: 256m
+  pids_limit: 100
+
+services:
+  cowrie:
+    <<: *hardening
+    image: cowrie/cowrie@sha256:fc0be12a90824fbda8d0b943a1402f23f75c001371b71b4021d7eef5fdbdddb6
+    tmpfs: [/tmp]
+    volumes:
+      - cowrie-var:/cowrie/cowrie-git/var
+
+  simulator:
+    <<: *hardening
+    build: ./simulator
+    profiles: [sim]  # only runs when demo.py asks for it
+
+networks:
+  honeynet:
+    internal: true
+    driver_opts:
+      # The host gets no address on this bridge (needs Docker Engine 28 or newer).
+      com.docker.network.bridge.gateway_mode_ipv4: isolated
+
+volumes:
+  cowrie-var:
