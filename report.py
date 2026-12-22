@@ -1,6 +1,5 @@
 """Turn a Cowrie JSON log into a Markdown triage report."""
 import argparse
-import re
 from collections import Counter
 from pathlib import Path
 
@@ -10,11 +9,18 @@ from parse import parse_file
 LOGIN_OK = "cowrie.login.success"
 LOGIN_FAILED = "cowrie.login.failed"
 DOWNLOADS = ("cowrie.session.file_download", "cowrie.session.file_download.failed")
+# Only these names are printed. The log is input, so any other value becomes "other".
+KNOWN_EVENTS = {
+    "cowrie.client.fingerprint", "cowrie.client.kex", "cowrie.client.size", "cowrie.client.var",
+    "cowrie.client.version", "cowrie.command.failed", "cowrie.command.input", "cowrie.command.success",
+    "cowrie.direct-tcpip.data", "cowrie.direct-tcpip.request", "cowrie.log.closed", LOGIN_OK,
+    LOGIN_FAILED, "cowrie.session.closed", "cowrie.session.connect", "cowrie.session.file_upload",
+    "cowrie.session.params", *DOWNLOADS,
+}
 
 
 def event_name(eventid):
-    """Cowrie event names are printed as they are; anything odd becomes "other"."""
-    return eventid if re.fullmatch(r"cowrie\.[a-z_.]+", eventid) else "other"
+    return eventid if eventid in KNOWN_EVENTS else "other"
 
 
 def summarise(events, anon):
@@ -73,7 +79,7 @@ def build_report(events, rejected, source_label, anon=None):
     out += [f"- `{name}`: {n}" for name, n in sorted(data["counts"].items())]
     out += ["", "## Top usernames", ""]
     out += [f"- {code(user)}: {n}" for user, n in data["users"].most_common(10)] or ["None."]
-    out += ["", "## Login attempts", "", "Passwords are not shown, only their length.", ""]
+    out += ["", "## Login attempts", "", "Login passwords are not shown, only their length.", ""]
     out += [
         f"- {code(sid)}: {'SUCCESS' if ok else 'failed'}, user {code(user)}, password length {length}"
         for sid, ok, user, length in data["logins"]

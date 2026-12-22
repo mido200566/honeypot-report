@@ -7,7 +7,9 @@ do not add published ports or put it on the internet.
 ## Problem
 
 Cowrie writes one JSON event per line. To triage a session you want to know who tried to log in, whether it
-worked, what was typed and what was fetched, without copying IP addresses, passwords or live links into a report.
+worked, what was typed and what was fetched. The report hides IP addresses, defangs links and never prints the
+login password field or a `user:password@` part of a URL. A password typed any other way inside a command
+**is printed** (see [Limitations](#limitations)).
 Cowrie does the honeypot work. This repo adds only a small parser, anonymisation and the report.
 Larger tools such as [T-Pot](https://github.com/telekom-security/tpotce) do far more; see [SPEC.md](SPEC.md).
 
@@ -63,7 +65,7 @@ host:  parse.py -> anonymise.py -> report.py -> out/report.md
 | `simulator/simulate.py` | Two failed logins, one successful login, a fixed list of commands |
 | `probe.py` | Tries to reach the internet and the host from inside a container |
 | `parse.py` | Reads the log; unreadable lines are listed in the report by number |
-| `anonymise.py` | IPs become `ip-<hash>`, uncommon usernames `user-<hash>`, URLs are defanged |
+| `anonymise.py` | IPs become `ip-<hash>`, uncommon usernames `user-<hash>`, URL passwords are redacted, URLs are defanged |
 | `report.py` | Writes the report. Also usable alone: `python report.py LOG -o out/report.md --label "..."` |
 
 The hashes are HMACs with a random key that is never saved, so they match inside one report only.
@@ -136,8 +138,8 @@ isolated mode does not reserve that address for the host. The probe now says so.
 - No detection, scoring or alerting: the report organises events, a person still has to judge them.
 - Containers share a kernel (on Windows, the Docker Desktop VM's). A kernel or runtime escape defeats this isolation.
 - The probe tests a few targets from inside. It is evidence, not proof that no path exists.
-- Anonymisation is pattern-based. A password, name or other personal data typed **inside a command** is not
-  detected. IPs written as a single number or in hex are not detected. Read a report before sharing it.
+- Anonymisation is pattern-based. Apart from `user:password@`, a password, name or other personal data typed
+  **inside a command** (for example `curl -u name:password` or `echo root:password | chpasswd`) is printed. IPs written as a single number or in hex are not detected. Read a report before sharing it.
 - Text that only looks like an IP (for example a four-part version number or a MAC address) is hidden too.
 - Every dot between letters or digits in attacker text is shown as `[.]`, so file names look defanged as well.
 - Attacker text is cut at 200 characters.

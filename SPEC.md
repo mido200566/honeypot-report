@@ -49,8 +49,9 @@ The search was short, so it does not show that no similar tool exists. No code i
 **Privacy:** source IPs are personal data.
 - Every IP (fields and free text) becomes `ip-<short HMAC>` using a random key that is never saved. A plain hash
   of an IPv4 address can be reversed by trying them all.
-- Passwords are never printed, only their count and length. Usernames outside a small common list (`root`, `admin`, ...) become `user-<hash>`.
-- URLs are written as `hxxp://host[.]tld`. Attacker text is escaped so it cannot render as Markdown links or HTML.
+- Login passwords are never printed, only their count and length. `user:password@` in URLs is redacted; other
+  passwords typed inside commands are not detected. Usernames outside a small common list (`root`, `admin`, ...) become `user-<hash>`.
+- URLs are written as `hxxp[://]host[.]tld`. Attacker text is escaped so it cannot render as Markdown links or HTML.
 - `*.log`, `*.json` outside `fixtures/`, and `out/` are git-ignored. This lowers risk; free text can still hold personal data.
 
 ## 4. Architecture

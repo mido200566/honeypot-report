@@ -1,4 +1,7 @@
-"""Tests on the SYNTHETIC fixture. Expected numbers were counted from the file by eye."""
+"""Tests on the SYNTHETIC fixture.
+
+Claude wrote the expected numbers together with the code. An independent hand check is PENDING.
+"""
 import re
 from pathlib import Path
 
@@ -50,8 +53,8 @@ def test_no_raw_ip_live_url_password_or_private_username():
                    "www.", "example.com", "example.org", "jane", "fixture-pass"]:
         assert leaked not in report
     assert not re.search(r"\d{1,3}(\.\d{1,3}){3}", report)
-    assert "hxxp://ip-" in report
-    assert "hxxps://www[.]example[.]com/b" in report
+    assert "hxxp[://]ip-" in report
+    assert "hxxps[://]www[.]example[.]com/b" in report
 
 
 def test_attacker_text_cannot_leave_its_code_span():
@@ -72,3 +75,40 @@ def test_hashes_match_within_a_report_and_differ_between_reports():
     first, second = Anonymiser(), Anonymiser()
     assert first.ip("192.0.2.1") == first.ip("192.0.2.1")
     assert first.ip("192.0.2.1") != second.ip("192.0.2.1")
+
+
+def test_passwords_in_urls_are_redacted():
+    anon = Anonymiser()
+    for command in ["curl http://u:secretpw@host.example/x", "ssh://u:secretpw@host.example",
+                    "curl u:secretpw@host.example", "git clone https://secretpw@host.example/r",
+                    "wget ftp://u:p@ss/secretpw@host.example", "curl http\uff1a//u:secretpw\uff20host.example"]:
+        cleaned = anon.clean(command)
+        assert "secretpw" not in cleaned, command
+        assert "[redacted]@host[.]example" in cleaned, command
+
+
+def test_every_scheme_is_broken():
+    anon = Anonymiser()
+    for url in ["ssh://host", "tcp://host", "file:///etc/passwd", "HTTP://host", "gopher[://]host"]:
+        assert "[://]" in anon.clean(url)
+        assert ":://" not in anon.clean(url)
+
+
+def test_look_alike_spellings_are_still_hidden():
+    anon = Anonymiser()
+    full_width = "".join(chr(ord(c) + 0xFEE0) for c in "192.0.2.1")
+    for text in [full_width, "192\u30020\u30022\u30021", "192[.]0[.]2[.]1", "192\uff610.2.1"]:
+        assert anon.clean(text) == anon.ip("192.0.2.1"), text
+    assert anon.clean("evil\u3002example") == "evil[.]example"
+
+
+def test_full_stop_after_ipv6_does_not_change_its_hash():
+    anon = Anonymiser()
+    assert anon.clean("ping 2001:db8::1.") == "ping " + anon.ip("2001:db8::1") + "."
+
+
+def test_unknown_event_names_are_not_printed():
+    events, rejected = parse_lines(['{"eventid": "cowrie.evil.example"}'])
+    report = build_report(events, rejected, "SYNTHETIC")
+    assert "evil" not in report
+    assert "- `other`: 1" in report
