@@ -78,7 +78,7 @@ Measured on 2026-12-22 on Windows 11, Docker Desktop, Engine 29.7.2, Compose v5.
 |---|---|
 | `python demo.py` from a fresh local clone, images already pulled (Windows) | finished, exit code 0 |
 | Report from the simulated run | 30 events, 0 rejected lines, 4 sessions, 2 failed and 1 successful login, 7 commands (including `exit`), 3 download events |
-| Tests (Windows, Python 3.13; Ubuntu on WSL, Python 3.14) | 11 passed |
+| Tests (Windows, Python 3.13; Ubuntu on WSL, Python 3.14) | 16 passed |
 | `demo.py --fixture` on Ubuntu (WSL) | report written |
 | Full container demo on Linux | PENDING |
 | GitHub Actions workflow | PENDING (never run) |
@@ -127,8 +127,8 @@ isolated mode does not reserve that address for the host. The probe now says so.
 ### Report excerpt (SYNTHETIC)
 
 ```
-4. `wget hxxp://example[.]com/synthetic[.]sh`
-5. `curl hxxp://ip-a2f4f333/synthetic[.]bin`
+4. `wget hxxp[://]example[.]com/synthetic[.]sh`
+5. `curl hxxp[://]ip-f601fb83/synthetic[.]bin`
 6. `echo synthetic-test > /tmp/marker`
 ```
 

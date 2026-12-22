@@ -90,8 +90,9 @@ def test_passwords_in_urls_are_redacted():
 def test_every_scheme_is_broken():
     anon = Anonymiser()
     for url in ["ssh://host", "tcp://host", "file:///etc/passwd", "HTTP://host", "gopher[://]host"]:
-        assert "[://]" in anon.clean(url)
-        assert ":://" not in anon.clean(url)
+        cleaned = anon.clean(url)
+        assert cleaned.count("[://]") == 1, url
+        assert "://" not in cleaned.replace("[://]", ""), url
 
 
 def test_look_alike_spellings_are_still_hidden():
